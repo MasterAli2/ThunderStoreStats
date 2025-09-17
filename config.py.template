@@ -1,0 +1,6 @@
+import os
+
+cors_origins = ["https://friendlyfish.dev", "http://127.0.0.1:5500"]
+
+engine = f"mysql+pymysql://{os.getenv("DB_USER")}:{os.getenv("DB_PASSWORD")}@{os.getenv("DB_HOST")}/{os.getenv("DB_NAME")}"
+
