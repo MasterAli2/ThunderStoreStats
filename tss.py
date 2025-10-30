@@ -5,7 +5,7 @@ from fetcher import packageExists, get_all_tracked_packages_from_community
 from flask_cors import CORS
 from datetime import date, timedelta
 from random import randint
-from sqlalchemy import and_
+from sqlalchemy import and_, text
 
 import config
 
@@ -95,8 +95,29 @@ def view_metric():
                 
                 a = {"type":'line', "xMin":m.timestamp.isoformat(), "xMax":m.timestamp.isoformat(), "borderColor":'rgb(136, 136, 136)', "borderWidth": 1}
                 versions[m.version] = a
-                
-        return jsonify({"message":"Retrieved data successfully", "success":True, "data":DailyMetric.metrics_to_dict(metrics), "anotations":versions})
+        
+        raw_data1 = DailyMetric.metrics_to_dict(metrics)
+        raw_data1[-1]["local_metrics_count"] = len(metrics)
+        raw_data1[-1]["global_packages_count"] = session.query(TrackedPackage).count()
+        raw_data1[-1]["global_metrics_count"] = session.query(DailyMetric).count()
+
+        db_name = session.bind.url.database
+        size_mb = session.execute(
+            text(
+                "SELECT SUM(data_length + index_length)/1024/1024 AS size_mb "
+                "FROM information_schema.tables "
+                "WHERE table_schema = :db_name"
+            ),
+            {"db_name": db_name}
+        ).scalar()
+
+
+        raw_data1[-1]["global_db_size"] = f"{size_mb:.2f}"
+
+
+
+
+        return jsonify({"message":"Retrieved data successfully", "success":True, "data":raw_data1, "anotations":versions})
 
 def generate_test_metrics_for_all_packages(session, days: int = 10, start_date: date = date.today()):
     all_metrics = []
